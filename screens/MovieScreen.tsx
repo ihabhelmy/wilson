@@ -1,11 +1,9 @@
-import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
-  Modal,
   Pressable,
   RefreshControl,
   StyleSheet,
@@ -16,7 +14,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PosterTile } from '../components/PosterTile';
 import type { RootStackParamList } from '../navigation/types';
-import { fetchYtsMovies, type YtsSortOption } from '../services/ytsService';
+import { fetchYtsMovies } from '../services/ytsService';
 import { colors } from '../theme/colors';
 import type { MediaItem } from '../types/media';
 
@@ -24,11 +22,9 @@ const BG = '#14181c';
 const H_PAD = 16;
 const COL_GAP = 8;
 
-const SORT_OPTIONS: { label: string; value: YtsSortOption }[] = [
-  { label: 'Latest', value: 'date_added' },
-  { label: 'Most Downloaded', value: 'download_count' },
-  { label: 'Highest Rated', value: 'rating' },
-];
+// Trending: current year's most downloaded movies
+const CURRENT_YEAR = new Date().getFullYear().toString();
+const TRENDING_SORT = 'download_count' as const;
 
 export function MovieScreen() {
   const insets = useSafeAreaInsets();
@@ -42,8 +38,6 @@ export function MovieScreen() {
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [sortBy, setSortBy] = useState<YtsSortOption>('download_count');
-  const [sortMenuVisible, setSortMenuVisible] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
 
   const fetchIdRef = useRef(0);
@@ -53,7 +47,11 @@ export function MovieScreen() {
     fetchIdRef.current++;
     setPage(1);
     try {
-      const { results, totalPages: pages } = await fetchYtsMovies(1, sortBy);
+      const { results, totalPages: pages } = await fetchYtsMovies(
+        1,
+        TRENDING_SORT,
+        CURRENT_YEAR
+      );
       setItems(results);
       setTotalPages(pages);
       setError(null);
@@ -62,12 +60,7 @@ export function MovieScreen() {
     } finally {
       setRefreshing(false);
     }
-  }, [sortBy]);
-
-  const currentSortLabel = useMemo(
-    () => SORT_OPTIONS.find((o) => o.value === sortBy)?.label || 'Most Downloaded',
-    [sortBy]
-  );
+  }, []);
 
   const loadPage = useCallback(
     async (targetPage: number, isRefresh: boolean = false) => {
@@ -81,7 +74,11 @@ export function MovieScreen() {
       setError(null);
 
       try {
-        const { results, totalPages: pages } = await fetchYtsMovies(targetPage, sortBy);
+        const { results, totalPages: pages } = await fetchYtsMovies(
+          targetPage,
+          TRENDING_SORT,
+          CURRENT_YEAR
+        );
         if (fetchIdRef.current !== id) return;
 
         if (isRefresh) {
@@ -111,25 +108,20 @@ export function MovieScreen() {
         }
       }
     },
-    [sortBy]
+    []
   );
 
-  // Initial load and sort change refresh
+  // Initial load
   useEffect(() => {
     loadPage(1, true);
   }, [loadPage]);
 
-  const hasMore = useMemo(() => page < totalPages && totalPages > 0, [page, totalPages]);
+  const hasMore = page < totalPages && totalPages > 0;
 
   const onEndReached = useCallback(() => {
     if (loadingMore || loading || !hasMore) return;
     loadPage(page + 1, false);
   }, [loadPage, loadingMore, loading, hasMore, page]);
-
-  const onSelectSort = useCallback((option: YtsSortOption) => {
-    setSortBy(option);
-    setSortMenuVisible(false);
-  }, []);
 
   const openDetail = useCallback(
     (item: MediaItem) => {
@@ -138,24 +130,13 @@ export function MovieScreen() {
     [navigation]
   );
 
-  const ListHeaderComponent = useMemo(
-    () => (
-      <View style={styles.headerRow}>
-        <View style={styles.logoBlock} accessibilityRole="header">
-          <Text style={styles.logoText}>wilson</Text>
-        </View>
-        <Pressable
-          style={styles.sortButton}
-          onPress={() => setSortMenuVisible(true)}
-          accessibilityRole="button"
-          accessibilityLabel="Sort options"
-        >
-          <Text style={styles.sortLabel}>{currentSortLabel}</Text>
-          <Ionicons name="chevron-down" size={16} color={colors.accent} />
-        </Pressable>
+  const ListHeaderComponent = (
+    <View style={styles.headerRow}>
+      <View style={styles.logoBlock} accessibilityRole="header">
+        <Text style={styles.logoText}>wilson</Text>
       </View>
-    ),
-    [currentSortLabel]
+      <Text style={styles.sectionTitle}>Trending Now</Text>
+    </View>
   );
 
   const ListFooterComponent = useCallback(() => {
@@ -174,14 +155,11 @@ export function MovieScreen() {
           <View style={styles.logoBlock} accessibilityRole="header">
             <Text style={styles.logoText}>wilson</Text>
           </View>
-          <Pressable style={styles.sortButton}>
-            <Text style={styles.sortLabel}>{currentSortLabel}</Text>
-            <Ionicons name="chevron-down" size={16} color={colors.accent} />
-          </Pressable>
+          <Text style={styles.sectionTitle}>Trending Now</Text>
         </View>
         <View style={styles.centerBox}>
           <ActivityIndicator size="large" color={colors.accent} />
-          <Text style={styles.loadingText}>Loading movies...</Text>
+          <Text style={styles.loadingText}>Loading trending movies...</Text>
         </View>
       </View>
     );
@@ -194,10 +172,7 @@ export function MovieScreen() {
           <View style={styles.logoBlock} accessibilityRole="header">
             <Text style={styles.logoText}>wilson</Text>
           </View>
-          <Pressable style={styles.sortButton}>
-            <Text style={styles.sortLabel}>{currentSortLabel}</Text>
-            <Ionicons name="chevron-down" size={16} color={colors.accent} />
-          </Pressable>
+          <Text style={styles.sectionTitle}>Trending Now</Text>
         </View>
         <View style={styles.centerBox}>
           <Text style={styles.errorText}>{error}</Text>
@@ -220,7 +195,7 @@ export function MovieScreen() {
         ListEmptyComponent={
           !loading ? (
             <View style={styles.centerBox}>
-              <Text style={styles.emptyText}>No movies found</Text>
+              <Text style={styles.emptyText}>No trending movies found</Text>
             </View>
           ) : null
         }
@@ -245,42 +220,6 @@ export function MovieScreen() {
           <PosterTile item={item} width={gridTileW} onPress={openDetail} />
         )}
       />
-
-      {/* Sort Menu Modal */}
-      <Modal
-        visible={sortMenuVisible}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setSortMenuVisible(false)}
-      >
-        <Pressable style={styles.modalOverlay} onPress={() => setSortMenuVisible(false)}>
-          <View style={[styles.sortMenu, { top: insets.top + 60, right: H_PAD }]}>
-            {SORT_OPTIONS.map((option) => (
-              <Pressable
-                key={option.value}
-                style={({ pressed }) => [
-                  styles.sortOption,
-                  option.value === sortBy && styles.sortOptionActive,
-                  pressed && styles.sortOptionPressed,
-                ]}
-                onPress={() => onSelectSort(option.value)}
-              >
-                <Text
-                  style={[
-                    styles.sortOptionText,
-                    option.value === sortBy && styles.sortOptionTextActive,
-                  ]}
-                >
-                  {option.label}
-                </Text>
-                {option.value === sortBy && (
-                  <Ionicons name="checkmark" size={18} color={colors.accent} />
-                )}
-              </Pressable>
-            ))}
-          </View>
-        </Pressable>
-      </Modal>
     </View>
   );
 }
@@ -307,19 +246,11 @@ const styles = StyleSheet.create({
     letterSpacing: 2,
     textTransform: 'uppercase',
   },
-  sortButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    paddingVertical: 6,
-    paddingHorizontal: 10,
-    borderRadius: 8,
-    backgroundColor: colors.surfaceMuted,
-  },
-  sortLabel: {
-    color: colors.textPrimary,
-    fontSize: 13,
-    fontWeight: '600',
+  sectionTitle: {
+    color: colors.accent,
+    fontSize: 14,
+    fontWeight: '700',
+    letterSpacing: 0.5,
   },
   listContent: {
     paddingHorizontal: H_PAD,
@@ -367,44 +298,5 @@ const styles = StyleSheet.create({
   footerLoader: {
     paddingVertical: 20,
     alignItems: 'center',
-  },
-  // Sort Menu Modal
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.5)',
-  },
-  sortMenu: {
-    position: 'absolute',
-    backgroundColor: colors.surfaceMuted,
-    borderRadius: 12,
-    paddingVertical: 8,
-    minWidth: 180,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
-    elevation: 8,
-  },
-  sortOption: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: 12,
-    paddingHorizontal: 16,
-  },
-  sortOptionActive: {
-    backgroundColor: 'rgba(0, 224, 84, 0.1)',
-  },
-  sortOptionPressed: {
-    opacity: 0.7,
-  },
-  sortOptionText: {
-    color: colors.textPrimary,
-    fontSize: 14,
-    fontWeight: '500',
-  },
-  sortOptionTextActive: {
-    color: colors.accent,
-    fontWeight: '600',
   },
 });

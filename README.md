@@ -9,7 +9,7 @@ A premium YTS Movie Downloader mobile application built with React Native and Ex
 - **Animated Search UI**: Search bar smoothly transitions from centered idle state to top results view
 - **Movie Details**: Full movie info with backdrop blur, synopsis, genres, and torrent selection
 - **Magnet Link Integration**: Open torrents directly in external torrent apps
-- **Robust YTS Mirror Fallback**: Automatic failover through multiple YTS proxies
+- **Direct YTS Connection**: Connects directly to a dedicated, high-speed YTS mirror (yts.ag) for reliable access
 - **Dark Premium UI**: Letterboxd-inspired color palette with elegant typography
 
 ## Tech Stack
@@ -47,15 +47,10 @@ A premium YTS Movie Downloader mobile application built with React Native and Ex
 │
 ├── components/                # UI components
 │   ├── PosterTile.tsx         # Movie poster grid item
-│   ├── FeaturedRow.tsx        # Horizontal scroll row
-│   ├── MovieDetails.tsx       # Movie details content
-│   ├── WorthItMeter.tsx       # Rating display
-│   ├── WorthItSlider.tsx      # Rating slider
-│   ├── BrowseLibrary.tsx      # Movie grid component
-│   └── ComingSoonPlaceholder.tsx # Placeholder
+│   └── MovieDetails.tsx       # Movie details content
 │
 ├── services/                  # API layer
-│   └── ytsService.ts          # YTS API with mirror fallback
+│   └── ytsService.ts          # YTS API service (direct yts.ag connection)
 │
 ├── navigation/                # Navigation types
 │   └── types.ts               # TypeScript definitions
@@ -109,37 +104,6 @@ The Search screen features a streamlined 3-filter layout:
 - FlatList appears with movie grid
 - Proper bottom padding prevents cutoff by navigation tabs
 
-## YTS Mirror Fallback System
-
-The app uses a bulletproof multi-mirror fallback system for ISP resilience:
-
-```typescript
-const YTS_MIRRORS = [
-  'https://yts.mx',
-  'https://yts.rs',
-  'https://yts.do',
-  'https://yts.ag',
-  'https://yts.lt',
-  'https://yts.pm',
-  'https://yts.torrentbay.to',
-];
-```
-
-### How It Works
-
-1. Request initiated with browser-like headers (User-Agent, Referer, etc.)
-2. 15-second timeout per mirror attempt
-3. On HTTP error (523, 403, 502, 503, 520, 429) → try next mirror
-4. On Cloudflare HTML response → try next mirror
-5. On network timeout → try next mirror
-6. Returns empty results only if all mirrors fail
-
-### Rating Parameter Formatting
-
-The Rating filter (e.g., "9+") strips the "+" before API calls:
-- UI displays: "9+"
-- API receives: `minimum_rating=9`
-
 ## Color Palette
 
 ```typescript
@@ -173,7 +137,6 @@ npm run web      # Start web version
 
 ## Notes
 
-- All legacy code (anime, episodes, TMDB) has been purged
 - User ratings stored in AsyncStorage under `@worth_it_ratings`
 - Download history stored under `@movie_downloads`
-- BrowseLibrary.tsx exists but is not currently used (MovieScreen uses direct FlatList)
+- All API calls connect directly to https://yts.ag/api/v2/ with optimized headers for React Native compatibility

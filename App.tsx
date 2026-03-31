@@ -1,8 +1,11 @@
 import 'react-native-gesture-handler';
 import { NavigationContainer, DarkTheme, type Theme } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
+import { useCallback, useEffect, useState } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { AnimatedSplashScreen } from './components/AnimatedSplashScreen';
 import type { RootStackParamList } from './navigation/types';
 import { DetailsScreen } from './screens/DetailsScreen';
 import { MainTabsScreen } from './screens/MainTabsScreen';
@@ -23,7 +26,39 @@ const navigationTheme: Theme = {
   },
 };
 
+// Keep the native splash screen visible while we prepare the app
+SplashScreen.preventAutoHideAsync();
+
 export default function App() {
+  const [isAppReady, setIsAppReady] = useState(false);
+  const [showAnimatedSplash, setShowAnimatedSplash] = useState(true);
+
+  useEffect(() => {
+    async function prepare() {
+      try {
+        // Add any initialization logic here (font loading, etc.)
+        // Simulate a small delay for fonts/navigation to be ready
+        await new Promise((resolve) => setTimeout(resolve, 500));
+      } catch (e) {
+        console.warn(e);
+      } finally {
+        setIsAppReady(true);
+        // Hide the native splash screen
+        await SplashScreen.hideAsync();
+      }
+    }
+
+    prepare();
+  }, []);
+
+  const onAnimationComplete = useCallback(() => {
+    setShowAnimatedSplash(false);
+  }, []);
+
+  if (!isAppReady) {
+    return null;
+  }
+
   return (
     <SafeAreaProvider>
       <NavigationContainer theme={navigationTheme}>
@@ -49,6 +84,7 @@ export default function App() {
           />
         </Stack.Navigator>
       </NavigationContainer>
+      {showAnimatedSplash && <AnimatedSplashScreen onAnimationComplete={onAnimationComplete} />}
     </SafeAreaProvider>
   );
 }

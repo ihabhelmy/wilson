@@ -7,9 +7,9 @@
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
     "splash": {
-      "image": "./assets/icon.png",
+      "image": "./assets/splash.png",
       "resizeMode": "contain",
-      "backgroundColor": "#14181c"
+      "backgroundColor": "#F5F5F5"
     },
     "ios": {
       "supportsTablet": true
@@ -19,7 +19,12 @@
         "backgroundColor": "#14181c",
         "foregroundImage": "./assets/icon.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "splash": {
+        "image": "./assets/splash.png",
+        "resizeMode": "contain",
+        "backgroundColor": "#F5F5F5"
+      }
     },
     "web": {
       "favicon": "./assets/icon.png"
